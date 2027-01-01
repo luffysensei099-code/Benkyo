@@ -665,3 +665,231 @@ function BenkyoApp() {
                       return (
                         <button
                           key={opt}
+                          onClick={() => setMcqAnswers(prev => ({ ...prev, [mcq.id]: idx }))}
+                          className={`text-[11px] px-2.5 py-1.5 rounded-xl border text-left transition ${
+                            isCorrect ? 'bg-emerald-500/30 border-emerald-400' :
+                            isWrong ? 'bg-rose-500/30 border-rose-400' :
+                            picked ? 'bg-cyan-500/30 border-cyan-400' : 'bg-white/5 border-white/10'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {mcqSubmitted && mcqAnswers[mcq.id] !== mcq.answer && (
+                    <button
+                      onClick={() => addWrongToRadar(mcq)}
+                      className="text-[11px] px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-bold"
+                    >
+                      + Add to Smart Radar
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button
+                onClick={() => setMcqSubmitted(true)}
+                className="w-full py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs"
+              >
+                Submit Test
+              </button>
+            </div>
+
+            <div className={`rounded-3xl border p-4 ${cardBg} space-y-3`}>
+              <div className="flex items-center justify-between">
+                <h2 className="font-bold text-sm">Smart Radar ({filteredRadar.length})</h2>
+                {selectedRadarIds.length > 0 && (
+                  <button onClick={deleteSelectedRadar} className="text-[11px] text-rose-400 font-semibold">
+                    Delete ({selectedRadarIds.length})
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                <button
+                  onClick={() => setRadarFilter('all')}
+                  className={`text-[11px] px-2.5 py-1 rounded-full border shrink-0 ${radarFilter === 'all' ? 'bg-cyan-400 text-slate-950 font-bold' : 'border-white/15'}`}
+                >
+                  All
+                </button>
+                {subjects.map(s => (
+                  <button
+                    key={s.id}
+                    onClick={() => setRadarFilter(s.id)}
+                    className={`text-[11px] px-2.5 py-1 rounded-full border shrink-0 ${radarFilter === s.id ? 'bg-cyan-400 text-slate-950 font-bold' : 'border-white/15'}`}
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+              {filteredRadar.length === 0 ? (
+                <p className="text-xs text-slate-400 text-center py-3">Radar clean hai! Koi weak question add nahi hua.</p>
+              ) : (
+                filteredRadar.map(item => (
+                  <div key={item.id} className="p-2.5 rounded-xl bg-white/5 flex items-start gap-2.5">
+                    <input
+                      type="checkbox"
+                      checked={selectedRadarIds.includes(item.id)}
+                      onChange={e =>
+                        setSelectedRadarIds(prev => e.target.checked ? [...prev, item.id] : prev.filter(x => x !== item.id))
+                      }
+                      className="mt-1"
+                    />
+                    <div className="flex-1">
+                      <p className="text-xs font-medium">{item.q}</p>
+                      <p className="text-[11px] text-emerald-300 mt-0.5">Ans: {item.note}</p>
+                    </div>
+                    <button
+                      onClick={() => { setActiveTab('tutor'); askAI(`Explain briefly: ${item.q}`); }}
+                      className="text-[10px] px-2 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 shrink-0"
+                    >
+                      Ask Buddy
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* AI TUTOR TAB */}
+        {activeTab === 'tutor' && (
+          <div className={`rounded-3xl border p-4 ${cardBg} flex flex-col h-[62vh]`}>
+            <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+              {messages.map((m, i) => (
+                <div
+                  key={i}
+                  className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed ${
+                    m.role === 'user'
+                      ? 'ml-auto bg-cyan-400 text-slate-950 font-medium'
+                      : 'bg-white/10 text-white'
+                  }`}
+                >
+                  {m.text}
+                </div>
+              ))}
+              {isThinking && <p className="text-xs text-cyan-300 animate-pulse">Thinking...</p>}
+            </div>
+            <div className="pt-3 flex items-center gap-2 border-t border-white/10 mt-2">
+              <button
+                onClick={startVoiceChat}
+                className={`p-2.5 rounded-xl shrink-0 ${isListening ? 'bg-rose-500 animate-pulse' : 'bg-cyan-400/20 text-cyan-300'}`}
+              >
+                {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              </button>
+              <input
+                value={chatInput}
+                onChange={e => setChatInput(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && askAI(chatInput)}
+                placeholder="Ask Benkyo..."
+                className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs outline-none"
+              />
+              <button onClick={() => askAI(chatInput)} className="p-2.5 rounded-xl bg-cyan-400 text-slate-950">
+                <Send className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Floating Talking Buddy + Walkie-Talkie Mic */}
+      <div className="fixed bottom-20 right-4 z-40 flex flex-col items-end gap-2">
+        {showBuddyDrawer && (
+          <div className="w-64 rounded-2xl bg-[#151a38]/95 border border-white/15 p-3 shadow-2xl space-y-2.5 backdrop-blur-xl">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-cyan-300">{activeBuddy.emoji} {activeBuddy.name} Studio</span>
+              <button onClick={() => setShowBuddyDrawer(false)}><X className="w-4 h-4 text-slate-400" /></button>
+            </div>
+            <p className="text-[11px] bg-white/5 rounded-xl p-2 text-slate-200">{bubbleText}</p>
+            <div className="flex gap-1.5">
+              {BUDDIES.map(b => (
+                <button
+                  key={b.id}
+                  onClick={() => setActiveBuddyId(b.id)}
+                  className={`flex-1 py-1 rounded-lg text-[10px] font-semibold border ${activeBuddyId === b.id ? 'bg-cyan-400 text-slate-950' : 'border-white/15'}`}
+                >
+                  {b.name}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center justify-between text-[11px]">
+              <span>Talk Mode</span>
+              <select
+                value={talkMode}
+                onChange={e => setTalkMode(e.target.value)}
+                className="bg-slate-900 border border-white/15 rounded-lg px-2 py-0.5 text-[11px]"
+              >
+                <option value="voice_bubble">Voice + Bubble</option>
+                <option value="bubble">Bubble Only</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+            <label className="flex items-center justify-between text-[11px]">
+              <span>Auto-Quiet in Focus</span>
+              <input type="checkbox" checked={autoQuietInFocus} onChange={e => setAutoQuietInFocus(e.target.checked)} />
+            </label>
+            <button
+              onClick={() => triggerBuddySay(`Hey! Main ${activeBuddy.name} hoon. Voice ekdum sharp chal rahi hai!`, true)}
+              className="w-full py-1.5 rounded-xl bg-cyan-400/20 text-cyan-300 text-[11px] font-semibold"
+            >
+              Test Voice
+            </button>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={startVoiceChat}
+            title="Walkie-Talkie Voice Chat"
+            className={`w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition ${
+              isListening ? 'bg-rose-500 ring-4 ring-rose-500/40 animate-pulse' : 'bg-cyan-400 text-slate-950'
+            }`}
+          >
+            {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+          </button>
+          <button
+            onClick={() => setShowBuddyDrawer(v => !v)}
+            className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center text-xl shadow-xl border-2 border-white/20"
+          >
+            {activeBuddy.emoji}
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom Navigation */}
+      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#0d1025]/95 backdrop-blur-xl border-t border-white/10 px-2 py-2">
+        <div className="max-w-lg mx-auto grid grid-cols-5 gap-1">
+          {[
+            { id: 'focus', label: 'Focus', icon: Clock },
+            { id: 'routine', label: 'Routine', icon: Calendar },
+            { id: 'subjects', label: 'Subjects', icon: BookOpen },
+            { id: 'radar', label: 'Radar', icon: Zap },
+            { id: 'tutor', label: 'Buddy', icon: MessageSquare },
+          ].map(t => {
+            const Icon = t.icon;
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setActiveTab(t.id)}
+                className={`flex flex-col items-center gap-0.5 py-1.5 rounded-xl transition ${
+                  active ? 'text-cyan-300 bg-white/10' : 'text-slate-400'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span className="text-[10px] font-medium">{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <StudyHubErrorBoundary>
+      <BenkyoApp />
+    </StudyHubErrorBoundary>
+  );
+}
